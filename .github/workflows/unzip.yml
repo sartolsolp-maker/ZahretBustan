@@ -8,8 +8,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          unzip -q ZahretBustan_Full.zip
-          rm -rf ZahretBustan/.github ZahretBustan_Full.zip
+          unzip -q ZahretBustan*.zip
+          rm -rf ZahretBustan/.github github ZahretBustan*.zip
           cp -a ZahretBustan/. .
           rm -rf ZahretBustan
           git config user.name bot
