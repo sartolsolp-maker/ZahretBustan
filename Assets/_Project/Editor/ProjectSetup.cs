@@ -51,6 +51,7 @@ namespace Zahret.EditorTools
             // مواد أساسية داخل Resources حتى لا تُحذف الـ shaders من البناء
             Material("BaseLit", "Universal Render Pipeline/Lit");
             Material("BaseUnlit", "Universal Render Pipeline/Unlit");
+            Effects();
 
             PlayerSettings.companyName = "Zahret Bustan";
             PlayerSettings.productName = "مندوب المبيعات";
@@ -71,6 +72,51 @@ namespace Zahret.EditorTools
             UseLegacyInput();
             AssetDatabase.SaveAssets();
             Debug.Log("[Zahret] Project setup done.");
+        }
+
+        /// <summary>مواد الخامات والتوهج، وملف التلوين السينمائي.</summary>
+        static void Effects()
+        {
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(Settings + "/URP_Renderer.asset");
+            renderer.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>(
+                "Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
+            EditorUtility.SetDirty(renderer);
+
+            Material("PbrLit", "Universal Render Pipeline/Lit");
+            var pbr = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Resources/PbrLit.mat");
+            pbr.SetTexture("_BumpMap", Texture2D.normalTexture);
+            pbr.EnableKeyword("_NORMALMAP");
+            pbr.enableInstancing = true;
+            EditorUtility.SetDirty(pbr);
+            Material("GlowLit", "Universal Render Pipeline/Lit");
+            var glow = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Resources/GlowLit.mat");
+            glow.EnableKeyword("_EMISSION");
+            glow.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            EditorUtility.SetDirty(glow);
+
+            const string path = "Assets/_Project/Resources/Film.asset";
+            if (File.Exists(path)) return;
+            var film = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(film, path);
+            var bloom = Add<Bloom>(film);
+            bloom.intensity.Override(0.9f);
+            bloom.threshold.Override(1f);
+            Add<Tonemapping>(film).mode.Override(TonemappingMode.ACES);
+            var color = Add<ColorAdjustments>(film);
+            color.contrast.Override(12);
+            color.saturation.Override(8);
+            color.postExposure.Override(0.2f);
+            var split = Add<SplitToning>(film); // ظلال زرقاء وإضاءة دافئة
+            split.shadows.Override(new Color(0.35f, 0.47f, 0.6f));
+            split.highlights.Override(new Color(0.62f, 0.52f, 0.4f));
+            Add<Vignette>(film).intensity.Override(0.25f);
+        }
+
+        static T Add<T>(VolumeProfile film) where T : VolumeComponent
+        {
+            var part = film.Add<T>();
+            AssetDatabase.AddObjectToAsset(part, film);
+            return part;
         }
 
         static void Material(string name, string shader)

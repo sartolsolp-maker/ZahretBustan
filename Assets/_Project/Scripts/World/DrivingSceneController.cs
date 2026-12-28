@@ -36,6 +36,7 @@ namespace Zahret
             Rig.FirstPerson = save.firstPerson;
             Rig.Init(Van);
             ApplyLight();
+            new GameObject("Cinematic").AddComponent<Cinematic>().Init(c);
             var map = new GameObject("Map").AddComponent<MapView>();
             map.Init(Van.transform);
             Visuals.Screen(Van.transform.Find("Model/Screen"), map.Texture); // ملاحة داخل المقصورة
@@ -50,8 +51,9 @@ namespace Zahret
 
         void ApplyLight()
         {
-            float m = SaveSystem.Data.dayNight ? Minutes % 1440 : 600;
+            float m = SaveSystem.Data.night ? 1320 : SaveSystem.Data.dayNight ? Minutes % 1440 : 600;
             float day = Mathf.Clamp01(Mathf.Sin((m - 360) / 720 * Mathf.PI) * 2); // الشروق 06:00 والغروب 18:00
+            Surfaces.SetNight(1 - day);
             sun.intensity = 0.15f + day;
             sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(20, 60, day), (m - 720) * 0.25f, 0);
             RenderSettings.ambientLight = Color.Lerp(new Color(0.18f, 0.2f, 0.32f), new Color(0.55f, 0.57f, 0.6f), day);

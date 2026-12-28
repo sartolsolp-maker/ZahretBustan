@@ -40,6 +40,7 @@ namespace Zahret
         void Place(float t)
         {
             var v = van.transform;
+            van.FirstPerson = FirstPerson;
             if (FirstPerson)
             {
                 cam.fieldOfView = 68;

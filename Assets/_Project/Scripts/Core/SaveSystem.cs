@@ -17,6 +17,7 @@ namespace Zahret
         public bool wheelSteering = true;
         public bool dayNight = true;
         public int targetFps = 30;
+        public bool effects = true, night;
     }
 
     public static class SaveSystem
@@ -53,7 +54,7 @@ namespace Zahret
         public static void ResetProgress()
         {
             var old = Data;
-            data = new SaveData { wheelSteering = old.wheelSteering, dayNight = old.dayNight, targetFps = old.targetFps };
+            data = new SaveData { wheelSteering = old.wheelSteering, dayNight = old.dayNight, targetFps = old.targetFps, effects = old.effects, night = old.night };
             Write();
         }
     }

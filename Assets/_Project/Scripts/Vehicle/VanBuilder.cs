@@ -6,6 +6,7 @@ namespace Zahret
     public class VanParts
     {
         public Transform leftDoor, rightDoor, steeringWheel, needle, boxes;
+        public GameObject model, exterior;
         public readonly List<Transform> wheels = new List<Transform>();
         public readonly List<Transform> frontPivots = new List<Transform>();
         public static readonly Vector3 DriverEye = new Vector3(-0.45f, 2.05f, 1.35f);
@@ -138,6 +139,12 @@ namespace Zahret
             {
                 foreach (var r in m.GetComponentsInChildren<Renderer>()) r.enabled = false;
                 Object.Instantiate(c.modelOverride, root, false);
+            }
+            p.model = m.gameObject;
+            if (c.type == 2)
+            {
+                p.exterior = H100Model.Build(root, white);
+                if (p.exterior != null) p.model.SetActive(false);
             }
             return p;
         }

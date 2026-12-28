@@ -17,11 +17,19 @@ namespace Zahret
             Toggle(t, 210, size, () => "التوجيه: " + (s.wheelSteering ? "مقود" : "أسهم"), () => s.wheelSteering = !s.wheelSteering, changed);
             Toggle(t, 80, size, () => "الإطارات في الثانية: " + s.targetFps, () => Application.targetFrameRate = s.targetFps = s.targetFps == 30 ? 60 : 30, changed);
             Toggle(t, -50, size, () => "دورة الليل والنهار: " + (s.dayNight ? "تعمل" : "متوقفة"), () => s.dayNight = !s.dayNight, changed);
+            Toggle(t, -145, new Vector2(370, 80), () => "المؤثرات: " + (s.effects ? "تعمل" : "متوقفة"), () => s.effects = !s.effects, changed);
+            var night = UIFactory.Button(t, C, new Vector2(390, -145), new Vector2(370, 80), s.night ? "الوقت: ليل دائم" : "الوقت: عادي", null, 34);
+            night.GetComponent<UnityEngine.UI.Button>().onClick.AddListener(() =>
+            {
+                s.night = !s.night;
+                SaveSystem.Write();
+                UIFactory.SetText(night, s.night ? "الوقت: ليل دائم" : "الوقت: عادي");
+            });
             if (canReset)
             {
                 bool armed = false;
                 UnityEngine.UI.Image reset = null;
-                reset = UIFactory.Button(t, C, new Vector2(0, -180), size, "مسح التقدم", () =>
+                reset = UIFactory.Button(t, C, new Vector2(0, -250), size, "مسح التقدم", () =>
                 {
                     if (!armed) { armed = true; UIFactory.SetText(reset, "اضغط مرة أخرى لتأكيد المسح"); return; }
                     SaveSystem.ResetProgress();
@@ -29,7 +37,7 @@ namespace Zahret
                     if (changed != null) changed();
                 });
             }
-            UIFactory.Button(t, C, new Vector2(0, -340), size, "رجوع", () => UnityEngine.Object.Destroy(root));
+            UIFactory.Button(t, C, new Vector2(0, -365), size, "رجوع", () => UnityEngine.Object.Destroy(root));
             return root;
         }
 

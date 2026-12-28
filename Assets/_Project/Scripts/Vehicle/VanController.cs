@@ -11,6 +11,7 @@ namespace Zahret
         public float Speed { get; private set; }
         public int Gear { get; private set; }
         public bool DoorsOpen { get; private set; }
+        public bool FirstPerson;
         Rigidbody body;
         float spin, doorAngle;
 
@@ -20,6 +21,8 @@ namespace Zahret
             g.transform.SetPositionAndRotation(position, Quaternion.Euler(0, heading, 0));
             var v = g.AddComponent<VanController>();
             v.Init(VehicleConfig.Current(SaveSystem.Data.state));
+            foreach (int s in new[] { -1, 1 }) // حزم المصابيح الأمامية
+                StreetDetail.Cone(g.transform, new Vector3(s * 0.7f, 1.1f, 3f), new Vector3(0, -0.08f, 1), 9, 1.6f);
             return v;
         }
 
@@ -87,6 +90,13 @@ namespace Zahret
             doorAngle = Mathf.MoveTowards(doorAngle, DoorsOpen ? 105 : 0, 140 * Time.deltaTime);
             Parts.leftDoor.localRotation = Quaternion.Euler(0, doorAngle, 0);
             Parts.rightDoor.localRotation = Quaternion.Euler(0, -doorAngle, 0);
+            if (Parts.exterior != null)
+            {
+                // النموذج الخارجي ثابت؛ للمقصورة ولفتح الصندوق نعرض المجسم المفصّل
+                bool outside = !FirstPerson && doorAngle < 1;
+                Parts.exterior.SetActive(outside);
+                Parts.model.SetActive(!outside);
+            }
         }
     }
 }
