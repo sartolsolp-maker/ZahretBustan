@@ -5,7 +5,8 @@ namespace Zahret
     /// <summary>يجمع اللمس ولوحة المفاتيح (للتجربة داخل المحرر).</summary>
     public static class DriveInput
     {
-        public static bool TouchGas, TouchBrake, TouchLeft, TouchRight;
+        public static bool TouchGas, TouchBrake, TouchLeft, TouchRight, TouchHorn;
+        public static bool Horn { get { return TouchHorn || Input.GetKey(KeyCode.H); } }
         public static float TouchWheel;
         public static bool Gas { get { return TouchGas || Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow); } }
         public static bool Brake { get { return TouchBrake || Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) || Input.GetKey(KeyCode.Space); } }
@@ -19,6 +20,6 @@ namespace Zahret
                 return Mathf.Clamp(s, -1, 1);
             }
         }
-        public static void Clear() { TouchGas = TouchBrake = TouchLeft = TouchRight = false; TouchWheel = 0; }
+        public static void Clear() { TouchGas = TouchBrake = TouchLeft = TouchRight = TouchHorn = false; TouchWheel = 0; }
     }
 }

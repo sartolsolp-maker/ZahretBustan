@@ -21,11 +21,13 @@ namespace Zahret
             Van = VanController.Create(pos, save.hasProgress ? save.heading : 0);
             TrafficCar.Spawn(lights);
             Shops.Build();
+            Places.Build();
+            Extras.Build();
             Minutes = save.clockMinutes;
 
             sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.shadows = LightShadows.Hard;
+            sun.shadows = LightShadows.Soft;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
 
             var cam = new GameObject("MainCamera") { tag = "MainCamera" };

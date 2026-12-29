@@ -39,6 +39,9 @@ namespace Zahret.EditorTools
                 pipeline.shadowDistance = 45;
                 AssetDatabase.CreateAsset(pipeline, Settings + "/URP_Mobile.asset");
             }
+            var soft = new SerializedObject(pipeline);
+            var prop = soft.FindProperty("m_SoftShadowsSupported");
+            if (prop != null) { prop.boolValue = true; soft.ApplyModifiedPropertiesWithoutUndo(); }
             GraphicsSettings.defaultRenderPipeline = pipeline;
             int current = QualitySettings.GetQualityLevel();
             for (int i = 0; i < QualitySettings.names.Length; i++)

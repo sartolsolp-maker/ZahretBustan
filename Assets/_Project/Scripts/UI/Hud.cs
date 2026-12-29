@@ -11,11 +11,14 @@ namespace Zahret
         RectTransform ui;
         Text clock, speed, cargo, toast, money;
         Image shopButton, navMarker;
-        int target = -1, nearShop = -1;
+        int nearShop = -1;
         bool rebuild, screenOpen;
         Image gear, doors, arrowsL, arrowsR, wheel, miniMarker, bigMarker;
         GameObject mapPanel, pausePanel;
         float toastUntil;
+        Navigation nav;
+        Text route;
+        Image service;
         static readonly Vector2 TL = new Vector2(0, 1), TR = new Vector2(1, 1), BL = Vector2.zero,
             BR = new Vector2(1, 0), C = new Vector2(0.5f, 0.5f), Top = new Vector2(0.5f, 1);
 
@@ -38,17 +41,25 @@ namespace Zahret
             var side = new Vector2(1, 0.5f);
             var small = new Vector2(230, 90);
             UIFactory.Button(ui, side, new Vector2(-30, -200), small, "الإدارة", Manage, 34);
-            UIFactory.Button(ui, side, new Vector2(-30, 100), small, "الكاميرا", () => game.Rig.Toggle(), 34);
+            UIFactory.Button(ui, side, new Vector2(-30, 100), small, "الكاميرا", NextCamera, 34);
             UIFactory.Button(ui, side, new Vector2(-30, 0), small, "الخريطة", ToggleMap, 34);
             doors = UIFactory.Button(ui, side, new Vector2(-30, -100), small, "فتح الصندوق", ToggleDoors, 34);
             UIFactory.Button(ui, new Vector2(0, 0.5f), new Vector2(30, 100), new Vector2(100, 90), "+", () => game.Rig.Zoom(-2), 50);
             UIFactory.Button(ui, new Vector2(0, 0.5f), new Vector2(30, 0), new Vector2(100, 90), "-", () => game.Rig.Zoom(2), 50);
 
+            var mid = new Vector2(0, 0.5f);
+            var key = new Vector2(120, 90);
+            UIFactory.Button(ui, mid, new Vector2(150, 100), key, "غماز ◄", () => game.Van.Lights.ToggleLeft(), 28);
+            UIFactory.Button(ui, mid, new Vector2(280, 100), key, "غماز ►", () => game.Van.Lights.ToggleRight(), 28);
+            Hold(mid, new Vector2(150, 0), key, "بوق", v => DriveInput.TouchHorn = v);
+            UIFactory.Button(ui, mid, new Vector2(280, 0), key, "الأنوار", NextLight, 28);
+            UIFactory.Button(ui, mid, new Vector2(150, -100), key, "المطر", () => Extras.Rain.Toggle(), 28);
             arrowsL = Hold(BL, new Vector2(40, 40), new Vector2(230, 200), "◄", v => DriveInput.TouchLeft = v);
             arrowsR = Hold(BL, new Vector2(300, 40), new Vector2(230, 200), "►", v => DriveInput.TouchRight = v);
             wheel = UIFactory.Panel(ui, BL, new Vector2(60, 40), new Vector2(330, 330), new Color(0, 0, 0, 0.6f));
             wheel.gameObject.AddComponent<TouchWheelControl>();
-            UIFactory.Label(wheel.transform, C, Vector2.zero, new Vector2(300, 80), "◄ اسحب ►", 40, Color.white);
+            var tex = Resources.Load<Texture2D>("HUD/steering_wheel");
+            if (tex) { wheel.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), Vector2.one * .5f); wheel.color = Color.white; }
             // الدوران حول المركز
             wheel.rectTransform.pivot = C;
             wheel.rectTransform.anchoredPosition = new Vector2(225, 205);
@@ -61,10 +72,32 @@ namespace Zahret
             shopButton = UIFactory.Button(ui, new Vector2(0.5f, 0), new Vector2(0, 340), new Vector2(520, 110), "فتح المحل",
                 () => Show(c => Screens.Customer(ui, nearShop, c)), 40);
             shopButton.gameObject.SetActive(false);
+            BuildMapPanel();
+            nav = new Navigation(mini.rectTransform, bigView);
             navMarker = UIFactory.Panel(mini.transform, C, Vector2.zero, new Vector2(20, 20), Color.red);
             navMarker.gameObject.SetActive(false);
-            BuildMapPanel();
+            route = UIFactory.Label(ui, Top, new Vector2(0, -250), new Vector2(900, 60), "", 34, Color.white);
+            service = UIFactory.Button(ui, new Vector2(0.5f, 0), new Vector2(0, 470), new Vector2(520, 100), "", UseService, 38);
+            service.gameObject.SetActive(false);
             ApplySettings();
+        }
+
+        void Go(Vector3 to, string name)
+        {
+            nav.Set(to, name);
+            navMarker.rectTransform.anchoredPosition = MapView.Project(to, 310);
+            if (mapPanel.activeSelf) ToggleMap();
+        }
+
+        void UseService()
+        {
+            var p = game.Van.transform.position;
+            if (Places.NearGas(p))
+            {
+                Toast(SaveSystem.Data.state.Refuel() ? "تمت تعبئة الوقود" : "الخزان ممتلئ أو الرصيد لا يكفي");
+                game.Persist();
+            }
+            else Show(c => Screens.Showroom(ui, true, () => rebuild = true, c));
         }
 
         Text Info(Vector2 anchor, Vector2 pos, float width, Color bg)
@@ -80,16 +113,33 @@ namespace Zahret
             return b;
         }
 
+        RectTransform bigView;
+
+        void Place(Transform view, Vector3 pos, string name, float width)
+        {
+            var title = name.Length < 3 ? "زبون " + name : name;
+            UIFactory.Button(view, C, MapView.Project(pos, 880), new Vector2(width, 55), name, () => Go(pos, title), 26);
+        }
+
         void BuildMapPanel()
         {
             mapPanel = UIFactory.Stretch(ui, new Color(0, 0.08f, 0.04f, 0.96f)).gameObject;
             var view = UIFactory.Picture(mapPanel.transform, C, new Vector2(0, -20), new Vector2(880, 880), map.Texture);
             UIFactory.Label(mapPanel.transform, Top, new Vector2(0, -10), new Vector2(900, 80), "خريطة المدينة", 48, Visuals.Gold);
             var hq = MapView.Project(CityBuilder.HqSpawn, 880);
-            UIFactory.Label(view.transform, C, hq + Vector2.up * 45, new Vector2(300, 50), "مقر زهرة بستان", 30, Color.white);
+            bigView = view.rectTransform;
+            view.gameObject.AddComponent<MapTap>().picked = p => Go(p, "الوجهة المحددة");
+            string[] quarters = { "حي المقر", "الحي الجنوبي", "الحي الشمالي", "حي المعرض" };
+            for (int i = 0; i < 4; i++)
+                UIFactory.Label(view.transform, C, MapView.Project(new Vector3(i % 2 == 0 ? -40 : 40, 0, i < 2 ? -40 : 40), 880), new Vector2(200, 40), quarters[i], 28, Color.cyan);
+            Place(view.transform, Places.Warehouse, "المستودع", 170);
+            Place(view.transform, Places.Showroom, "المعرض", 140);
+            foreach (var g in Places.Gas) Place(view.transform, g, "وقود", 90);
             for (int i = 0; i < Shops.Positions.Length; i++)
-                UIFactory.Label(view.transform, C, MapView.Project(Shops.Positions[i], 880), new Vector2(50, 40), (i + 1).ToString(), 30, Visuals.Gold);
+                Place(view.transform, Shops.Positions[i], (i + 1).ToString(), 55);
             bigMarker = UIFactory.Panel(view.transform, C, Vector2.zero, new Vector2(20, 36), Visuals.Gold);
+            bigMarker.raycastTarget = false;
+            UIFactory.Button(mapPanel.transform, BL, new Vector2(40, 40), new Vector2(330, 110), "إلغاء المسار", () => { nav.Clear(); ToggleMap(); }, 34);
             UIFactory.Button(mapPanel.transform, BR, new Vector2(-40, 40), new Vector2(260, 110), "إغلاق", ToggleMap);
             mapPanel.SetActive(false);
         }
@@ -118,7 +168,7 @@ namespace Zahret
             System.Action<float, string, System.Action<System.Action>> item = (y, text, open) =>
                 UIFactory.Button(t, C, new Vector2(0, y), size, text, () => { Destroy(menu); Show(open); });
             item(330, "المستودع والبضائع", c => Screens.Warehouse(ui, game.AtHq, c));
-            item(200, "الزبائن", c => Screens.Customers(ui, i => target = i, c));
+            item(200, "الزبائن", c => Screens.Customers(ui, i => Go(Shops.Positions[i], "زبون " + (i + 1)), c));
             item(70, "المناطق والجدول", c => Screens.Districts(ui, c));
             item(-60, "معرض السيارات", c => Screens.Showroom(ui, game.AtHq, () => rebuild = true, c));
             item(-190, "حسابات الشركة", c => Screens.Accounts(ui, game.AtHq ? (System.Action)game.EndDay : null, c));
@@ -126,6 +176,14 @@ namespace Zahret
         }
 
         void ToggleMap() { mapPanel.SetActive(!mapPanel.activeSelf); DriveInput.Clear(); }
+
+        void NextCamera() { game.Rig.Toggle(); Toast("الكاميرا: " + game.Rig.ViewName); }
+
+        void NextLight()
+        {
+            game.Van.Lights.NextMode();
+            Toast(new[] { "الأنوار مطفأة", "إضاءة ضعيفة", "إضاءة قوية" }[game.Van.Lights.Mode]);
+        }
 
         void ToggleGear()
         {
@@ -170,7 +228,10 @@ namespace Zahret
             if (Input.GetKeyDown(KeyCode.Escape) && !screenOpen) TogglePause();
             if (pausePanel == null && !screenOpen)
             {
-                if (Input.GetKeyDown(KeyCode.C)) game.Rig.Toggle();
+                if (Input.GetKeyDown(KeyCode.C)) NextCamera();
+                if (Input.GetKeyDown(KeyCode.L)) NextLight();
+                if (Input.GetKeyDown(KeyCode.Q)) game.Van.Lights.ToggleLeft();
+                if (Input.GetKeyDown(KeyCode.E)) game.Van.Lights.ToggleRight();
                 if (Input.GetKeyDown(KeyCode.M)) ToggleMap();
                 if (Input.GetKeyDown(KeyCode.O)) ToggleDoors();
                 if (Input.GetKeyDown(KeyCode.R)) ToggleGear();
@@ -184,8 +245,13 @@ namespace Zahret
             if (g.Car.fuel <= 0) Toast("نفد الوقود - من الإيقاف عد إلى المقر وعبّئ");
             nearShop = Mathf.Abs(van.Speed) < 0.5f ? Shops.Near(van.transform.position) : -1;
             shopButton.gameObject.SetActive(nearShop >= 0 && !screenOpen);
-            navMarker.gameObject.SetActive(target >= 0);
-            if (target >= 0) navMarker.rectTransform.anchoredPosition = MapView.Project(Shops.Positions[target], 310);
+            if (nav.Tick(van.transform.position, van.Speed)) Toast("وصلت إلى الوجهة");
+            navMarker.gameObject.SetActive(nav.Active);
+            route.text = ArabicText.Fix(nav.Info);
+            bool gas = Places.NearGas(van.transform.position);
+            bool show = Mathf.Abs(van.Speed) < 0.5f && !screenOpen && (gas || Vector3.Distance(van.transform.position, Places.Showroom) < 14);
+            service.gameObject.SetActive(show);
+            if (show) UIFactory.SetText(service, gas ? "تعبئة الوقود" : "دخول المعرض");
             Mark(miniMarker, 310);
             Mark(bigMarker, 880);
             if (Time.unscaledTime > toastUntil) toast.text = "";

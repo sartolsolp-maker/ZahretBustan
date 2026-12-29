@@ -107,8 +107,6 @@ namespace Zahret
             Visuals.Box("Office", b, new Vector3(-17, 4.5f, -18), new Vector3(20, 9, 14), Visuals.White, true);
             Visuals.Box("OfficeBand", b, new Vector3(-17, 8.5f, -18), new Vector3(20.2f, 1, 14.2f), Visuals.Green);
             Visuals.Logo(b, new Vector3(-17, 4.6f, -10.9f), Vector3.forward, 8);
-            Visuals.Box("Warehouse", b, new Vector3(15, 3.5f, -23), new Vector3(24, 7, 12), new Color(0.75f, 0.77f, 0.78f), true);
-            Visuals.Box("Gate", b, new Vector3(15, 2.2f, -16.9f), new Vector3(8, 4.4f, 0.2f), Visuals.Dark);
             Visuals.Logo(b, new Vector3(23, 4, -16.8f), Vector3.forward, 5);
             foreach (int s in new[] { -1, 1 })
                 Visuals.Box("YardWall", b, new Vector3(s * 31, 1, 0), new Vector3(0.6f, 2, 66), Visuals.Green, true);
